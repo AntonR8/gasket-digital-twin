@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Цифровой двойник термостойкой прокладки</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <div class="eyebrow">ГБОУ СОШ №51 Петроградского района Санкт-Петербурга · Проектная работа 9А</div>
+        <h1>Цифровой двойник термостойкой прокладки</h1>
+        <p class="subtitle">
+          Интерактивный симулятор теплового линейного расширения материалов и подбора допустимого режима работы
+        </p>
+      </div>
+      <div class="author-badge">
+        <span class="author-label">Автор проекта</span>
+        <strong>Разгуляева Василиса</strong>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Пресеты -->
+    <section class="preset-bar" aria-label="Быстрые сценарии">
+      <span class="preset-label">Быстрый выбор:</span>
+      <button type="button" class="btn-chip active" id="preset-slide">
+        Пример из презентации (алюминий, 1000 мм, 20→150 °C)
+      </button>
+      <button type="button" class="btn-chip" id="preset-gasket-nylon">
+        Прокладка (нейлон, 5 мм, 20→120 °C)
+      </button>
+      <button type="button" class="btn-chip" id="preset-invar">
+        Инвар (точный прибор, 1000 мм, 20→150 °C)
+      </button>
+      <button type="button" class="btn-chip" id="preset-ptfe">
+        Фторопласт PTFE (5 мм, 20→200 °C)
+      </button>
+    </section>
+
+    <!-- Основная сетка симулятора -->
+    <section class="simulator-grid">
+      <!-- Панель ввода -->
+      <div class="card controls-card">
+        <h2>Параметры модели</h2>
+
+        <div class="field">
+          <label for="material-select">Материал</label>
+          <select id="material-select"></select>
+          <p class="field-hint" id="material-comment"></p>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="thickness-input">Начальная толщина / длина детали, <em>h</em></label>
+            <div class="number-unit">
+              <input type="number" id="thickness-input" min="0.5" max="5000" step="0.5" value="1000" />
+              <span>мм</span>
+            </div>
+          </div>
+          <input type="range" id="thickness-range" min="1" max="2000" step="1" value="1000" />
+          <div class="range-marks">
+            <span>1 мм</span>
+            <span>500 мм</span>
+            <span>1000 мм</span>
+            <span>2000 мм</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="t-start-input">Начальная температура, <em>t</em><sub>нач</sub></label>
+            <div class="number-unit">
+              <input type="number" id="t-start-input" min="-100" max="300" step="1" value="20" />
+              <span>°C</span>
+            </div>
+          </div>
+          <input type="range" id="t-start-range" min="-50" max="150" step="1" value="20" />
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="t-end-input">Рабочая (конечная) температура, <em>t</em><sub>кон</sub></label>
+            <div class="number-unit">
+              <input type="number" id="t-end-input" min="-100" max="600" step="1" value="150" />
+              <span>°C</span>
+            </div>
+          </div>
+          <input type="range" id="t-end-range" min="-50" max="400" step="1" value="150" />
+          <div class="range-marks">
+            <span>−50 °C</span>
+            <span>20 °C</span>
+            <span>150 °C</span>
+            <span>400 °C</span>
+          </div>
+        </div>
+
+        <div class="formula-box">
+          <div class="formula-title">Расчётная формула</div>
+          <div class="formula-math">Δ<em>h</em> = <em>α</em> · <em>h</em> · Δ<em>t</em></div>
+          <div class="formula-sub" id="formula-substitution"></div>
+        </div>
+      </div>
+
+      <!-- Визуализация и результаты -->
+      <div class="right-column">
+        <div class="card visual-card">
+          <div class="card-head">
+            <h2>Визуальная модель (цифровой двойник)</h2>
+            <span class="badge-scale" id="scale-note">Масштаб деформации наглядный</span>
+          </div>
+
+          <div class="twin-stage">
+            <svg id="gasket-svg" viewBox="0 0 600 220" role="img" aria-label="Схема теплового расширения прокладки между фланцами">
+              <defs>
+                <linearGradient id="steelGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#cbd5e1" />
+                  <stop offset="50%" stop-color="#e2e8f0" />
+                  <stop offset="100%" stop-color="#94a3b8" />
+                </linearGradient>
+                <linearGradient id="gasketGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" id="gasket-stop-1" stop-color="#f97316" />
+                  <stop offset="50%" id="gasket-stop-2" stop-color="#fb923c" />
+                  <stop offset="100%" id="gasket-stop-3" stop-color="#ea580c" />
+                </linearGradient>
+              </defs>
+
+              <!-- Левый фланец -->
+              <rect x="65" y="34" width="60" height="152" rx="6" fill="url(#steelGrad)" stroke="#475569" stroke-width="2" />
+              <!-- Правый фланец -->
+              <rect id="right-flange" x="475" y="34" width="60" height="152" rx="6" fill="url(#steelGrad)" stroke="#475569" stroke-width="2" />
+
+              <!-- Болты -->
+              <rect x="52" y="48" width="496" height="10" rx="3" fill="#64748b" opacity="0.28" />
+              <rect x="52" y="162" width="496" height="10" rx="3" fill="#64748b" opacity="0.28" />
+              <rect x="46" y="42" width="16" height="22" rx="3" fill="#475569" />
+              <rect x="46" y="156" width="16" height="22" rx="3" fill="#475569" />
+              <rect id="bolt-nut-top" x="538" y="42" width="16" height="22" rx="3" fill="#475569" />
+              <rect id="bolt-nut-bottom" x="538" y="156" width="16" height="22" rx="3" fill="#475569" />
+
+              <!-- Исходный контур прокладки (пунктир) -->
+              <rect id="gasket-origin" x="125" y="76" width="240" height="68" rx="4" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="6 5" opacity="0.65" />
+
+              <!-- Активная прокладка / деталь -->
+              <rect id="gasket-body" x="125" y="76" width="240" height="68" rx="4" fill="url(#gasketGrad)" stroke="#1e293b" stroke-width="1.5" />
+
+              <!-- Индикатор дельты -->
+              <g id="delta-indicator">
+                <line id="delta-line" x1="365" y1="110" x2="420" y2="110" stroke="#dc2626" stroke-width="2.5" />
+                <polygon id="delta-arrow" points="424,110 414,104 414,116" fill="#dc2626" />
+              </g>
+
+              <!-- Подписи -->
+              <text x="95" y="114" text-anchor="middle" font-size="12" fill="#1e293b" font-weight="600">Опора</text>
+              <text id="gasket-label" x="245" y="115" text-anchor="middle" font-size="14" fill="#ffffff" font-weight="700">Алюминий</text>
+              <text id="origin-caption" x="245" y="198" text-anchor="middle" font-size="12" fill="#475569">
+                Исходный размер: 1000 мм (пунктир)
+              </text>
+              <rect id="delta-caption-bg" x="356" y="52" width="74" height="20" rx="5" fill="#ffffff" stroke="#fca5a5" stroke-width="1" />
+              <text id="delta-caption" x="393" y="66" text-anchor="middle" font-size="12" fill="#b91c1c" font-weight="700">
+                +2,99 мм
+              </text>
+              <text id="temp-badge-svg" x="300" y="24" text-anchor="middle" font-size="13" fill="#0f172a" font-weight="600">
+                t = 150 °C (Δt = +130 °C)
+              </text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Карточки результатов -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">КЛТР материала (<em>α</em>)</span>
+            <strong class="metric-value" id="out-alpha">23 × 10⁻⁶</strong>
+            <span class="metric-unit">1/°C</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Изменение температуры (Δ<em>t</em>)</span>
+            <strong class="metric-value" id="out-dt">+130 °C</strong>
+            <span class="metric-unit" id="out-t-range">от 20 до 150 °C</span>
+          </div>
+          <div class="metric-card highlight">
+            <span class="metric-label">Изменение размера (Δ<em>h</em>)</span>
+            <strong class="metric-value" id="out-dh">+2,99 мм</strong>
+            <span class="metric-unit" id="out-percent">относительно: +0,299 %</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Итоговый размер (<em>h</em> + Δ<em>h</em>)</span>
+            <strong class="metric-value" id="out-h-final">1002,99 мм</strong>
+            <span class="metric-unit" id="out-h-init">начальный: 1000 мм</span>
+          </div>
+        </div>
+
+        <!-- Рекомендация -->
+        <div class="card recommendation-card level-critical" id="recommendation-card">
+          <div class="rec-header">
+            <span class="rec-dot" id="rec-dot"></span>
+            <h3 id="rec-title">Критическое расширение</h3>
+          </div>
+          <p id="rec-text"></p>
+          <p class="rec-advice" id="rec-advice"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- График сравнения -->
+    <section class="card chart-card">
+      <div class="card-head">
+        <h2>График зависимости расширения Δ<em>h</em> от конечной температуры</h2>
+        <span class="chart-subtitle" id="chart-subtitle">Для текущей толщины h = 1000 мм и tнач = 20 °C</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="comparison-chart" width="960" height="320"></canvas>
+      </div>
+      <div class="chart-legend" id="chart-legend"></div>
+    </section>
+
+    <!-- Справочник и критерии -->
+    <section class="info-grid">
+      <div class="card">
+        <h2>Справочные значения КЛТР</h2>
+        <p class="small-note">
+          В таблице ниже приведены значения коэффициента линейного теплового расширения
+          (в единицах <strong>10⁻⁶ / °C</strong>) из презентации проекта и дополнительные материалы для прокладок.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Материал</th>
+                <th>КЛТР (×10⁻⁶ / °C)</th>
+                <th>Группа</th>
+                <th>Примечание</th>
+              </tr>
+            </thead>
+            <tbody id="materials-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Критерии оценки расширения</h2>
+        <ul class="criteria-list">
+          <li class="crit-safe">
+            <strong>|Δ<em>h</em>| &lt; 0,01 мм</strong> — расширением можно пренебречь.
+          </li>
+          <li class="crit-minor">
+            <strong>0,01 ≤ |Δ<em>h</em>| &lt; 0,1 мм</strong> — небольшое расширение.
+          </li>
+          <li class="crit-major">
+            <strong>0,1 ≤ |Δ<em>h</em>| ≤ 1 мм</strong> — значительное расширение.
+          </li>
+          <li class="crit-critical">
+            <strong>|Δ<em>h</em>| &gt; 1 мм</strong> — критическое расширение; требуется предусмотреть компенсаторы, зазоры.
+          </li>
+        </ul>
+
+        <h3 class="refs-heading">Список литературы</h3>
+        <ol class="refs-list">
+          <li>Новикова С. И. Расширение твёрдых тел.</li>
+          <li>Большая Российская Энциклопедия, статья «Тепловое расширение».</li>
+          <li>Савельев И. В. Курс физики. Том 3.</li>
+          <li>Антон Разгуляев. «SWIFT? Не вопрос!»</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      Проект «Цифровой двойник термостойкой прокладки» · Разгуляева Василиса, 9А · ГБОУ СОШ №51 Санкт-Петербурга
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
